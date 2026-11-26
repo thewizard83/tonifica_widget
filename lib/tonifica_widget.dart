@@ -3,6 +3,10 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import 'promemoria.dart';
+
+export 'promemoria.dart';
+
 /// Ponte verso il widget Android della schermata home e le notifiche locali.
 /// Su piattaforme diverse da Android tutte le chiamate sono no-op.
 class TonificaWidget {
@@ -72,6 +76,49 @@ class TonificaWidget {
     if (!_android) return false;
     try {
       return await _ch.invokeMethod<bool>('aggiungiAllaHome') ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Sostituisce tutti i promemoria programmati con [lista] (sveglie esatte se
+  /// consentite, altrimenti inexact). Restituisce true se sono esatte.
+  static Future<bool> programmaPromemoria(List<Promemoria> lista) async {
+    if (!_android) return false;
+    try {
+      return await _ch.invokeMethod<bool>(
+              'programmaPromemoria', {'json': jsonEncode([for (final p in lista) p.toJson()])}) ??
+          false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// I promemoria salvati dal plugin (JSON), per controllo.
+  static Future<String> promemoriaProgrammati() async {
+    if (!_android) return '[]';
+    try {
+      return await _ch.invokeMethod<String>('promemoriaProgrammati') ?? '[]';
+    } catch (_) {
+      return '[]';
+    }
+  }
+
+  /// True se l'app può programmare sveglie esatte (sempre prima di Android 12).
+  static Future<bool> allarmiEsatti() async {
+    if (!_android) return true;
+    try {
+      return await _ch.invokeMethod<bool>('allarmiEsatti') ?? true;
+    } catch (_) {
+      return true;
+    }
+  }
+
+  /// Apre l'impostazione di sistema "Sveglie e promemoria" (Android 12+).
+  static Future<bool> apriPermessoAllarmi() async {
+    if (!_android) return false;
+    try {
+      return await _ch.invokeMethod<bool>('apriPermessoAllarmi') ?? false;
     } catch (_) {
       return false;
     }

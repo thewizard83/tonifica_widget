@@ -1,6 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <application>
         <receiver
             android:name="it.tonifica.widget.TonificaWidgetProvider"
@@ -12,6 +14,18 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/tonifica_widget_info" />
+        </receiver>
+        <receiver
+            android:name="it.tonifica.widget.PromemoriaReceiver"
+            android:exported="false" />
+        <receiver
+            android:name="it.tonifica.widget.PromemoriaAvvioReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
+            </intent-filter>
         </receiver>
     </application>
 </manifest>

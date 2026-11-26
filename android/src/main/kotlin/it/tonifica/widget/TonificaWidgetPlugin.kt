@@ -2,12 +2,12 @@ package it.tonifica.widget
 
 import android.Manifest
 import android.app.Activity
-import android.app.NotificationChannel
-import android.app.NotificationManager
-import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
 import android.content.pm.PackageManager
 import android.hardware.Sensor
 import android.hardware.SensorEvent
@@ -17,7 +17,6 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import androidx.core.app.ActivityCompat
-import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import io.flutter.embedding.engine.plugins.FlutterPlugin
@@ -55,9 +54,22 @@ class TonificaWidgetPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, Act
                 result.success(true)
             }
             "notifica" -> {
-                notifica(call.argument<Int>("id") ?: 1, call.argument<String>("titolo") ?: "Tonifica", call.argument<String>("testo") ?: "")
+                Promemoria.mostra(context, call.argument<Int>("id") ?: 1, call.argument<String>("titolo") ?: "Tonifica", call.argument<String>("testo") ?: "")
                 result.success(true)
             }
+            "programmaPromemoria" -> {
+                Promemoria.programma(context, call.argument<String>("json") ?: "[]")
+                result.success(Promemoria.esatti(context))
+            }
+            "promemoriaProgrammati" -> result.success(Promemoria.salvati(context))
+            "allarmiEsatti" -> result.success(Promemoria.esatti(context))
+            "apriPermessoAllarmi" ->
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) result.success(false)
+                else {
+                    val i = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${context.packageName}"))
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    result.success(try { (activity ?: context).startActivity(i); true } catch (_: Exception) { false })
+                }
             "notificheAbilitate" -> result.success(NotificationManagerCompat.from(context).areNotificationsEnabled())
             "richiediPermessoNotifiche" ->
                 if (Build.VERSION.SDK_INT < 33) result.success(NotificationManagerCompat.from(context).areNotificationsEnabled())
@@ -119,26 +131,6 @@ class TonificaWidgetPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, Act
         }, 4000)
     }
 
-    private fun notifica(id: Int, titolo: String, testo: String) {
-        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            nm.createNotificationChannel(NotificationChannel(CANALE, context.getString(R.string.tonifica_canale), NotificationManager.IMPORTANCE_DEFAULT))
-        }
-        val pi = context.packageManager.getLaunchIntentForPackage(context.packageName)?.let {
-            PendingIntent.getActivity(context, id, it, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        }
-        val n = NotificationCompat.Builder(context, CANALE)
-            .setSmallIcon(R.drawable.tonifica_notifica)
-            .setColor(0xFF6B5BE6.toInt())
-            .setContentTitle(titolo)
-            .setContentText(testo)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(testo))
-            .setAutoCancel(true)
-            .apply { if (pi != null) setContentIntent(pi) }
-            .build()
-        try { NotificationManagerCompat.from(context).notify(id, n) } catch (_: SecurityException) {}
-    }
-
     override fun onAttachedToActivity(b: ActivityPluginBinding) {
         activity = b.activity; binding = b; b.addRequestPermissionsResultListener(this)
     }
@@ -148,5 +140,4 @@ class TonificaWidgetPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, Act
         binding?.removeRequestPermissionsResultListener(this); binding = null; activity = null
     }
 
-    companion object { private const val CANALE = "tonifica" }
 }
